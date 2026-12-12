@@ -8,6 +8,8 @@ import '../core/export_utils.dart';
 import '../core/fees.dart';
 import '../core/fees_pdf.dart';
 import '../core/models.dart';
+import '../core/notify.dart';
+import '../core/platform.dart';
 import '../core/theme.dart';
 import '../core/utils.dart';
 import '../core/widgets.dart';
@@ -106,6 +108,77 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
       if (mounted) showSnack(context, 'تعذّر إنشاء السند: $e');
     }
     if (mounted) setState(() => _busy = false);
+  }
+
+  /// يرسل رسالة للطالب (واتساب أو نصية) بالمبلغ المدفوع/المتبقي.
+  Future<void> _notify(Payment? p) async {
+    final app = AppScope.read(context);
+    final fee = _fee;
+    if (fee == null) return;
+    var phone = _s.phone.trim();
+    if (phone.isEmpty) {
+      final v = await askText(context,
+          title: 'رقم هاتف ${_s.name}',
+          label: 'رقم الواتساب أو الجوال (مثال: 777123456)');
+      if (v == null) return;
+      phone = v;
+    }
+    final msg = p == null
+        ? buildReminderMessage(
+            studentName: _s.name,
+            institute: app.instituteName,
+            currency: app.currency,
+            fee: fee)
+        : buildPaymentMessage(
+            template: app.settings['pay_message'] ?? defaultPayMessage,
+            studentName: _s.name,
+            institute: app.instituteName,
+            currency: app.currency,
+            fee: fee,
+            payment: p);
+    if (!mounted) return;
+    final how = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              const Text('إرسال إشعار للطالب',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Theme.of(ctx).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(msg, style: const TextStyle(fontSize: 12.5)),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: () => Navigator.pop(ctx, 'wa'),
+                icon: const Icon(Icons.chat_rounded),
+                label: const Text('إرسال عبر واتساب'),
+              ),
+              if (!isDesktop)
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.pop(ctx, 'sms'),
+                  icon: const Icon(Icons.sms_outlined),
+                  label: const Text('إرسال رسالة نصية'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (how == null) return;
+    final ok = how == 'wa' ? await openWhatsApp(phone, msg) : await openSms(phone, msg);
+    if (!ok && mounted) showSnack(context, 'تعذّر فتح التطبيق');
   }
 
   Future<void> _statement() async {
@@ -263,6 +336,15 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
       // أحدث سند هو الأعلى رقماً
       final latest = _payments.reduce((a, b) => a.id > b.id ? a : b);
       await _receipt(latest);
+      if (mounted) {
+        final send = await confirmDialog(
+          context,
+          title: 'إشعار الطالب',
+          message: 'هل تريد إرسال رسالة للطالب بالمبلغ المدفوع والمتبقي؟',
+          confirmText: 'إرسال',
+        );
+        if (send) await _notify(latest);
+      }
     }
   }
 
@@ -278,6 +360,11 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
             onTap: () => Navigator.pop(ctx, 'print'),
           ),
           ListTile(
+            leading: const Icon(Icons.chat_rounded),
+            title: const Text('إرسال رسالة للطالب (واتساب / نصية)'),
+            onTap: () => Navigator.pop(ctx, 'notify'),
+          ),
+          ListTile(
             leading: const Icon(Icons.delete_outline, color: AppColors.red),
             title: const Text('حذف الدفعة', style: TextStyle(color: AppColors.red)),
             onTap: () => Navigator.pop(ctx, 'delete'),
@@ -288,6 +375,8 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
     );
     if (act == 'print') {
       await _receipt(p);
+    } else if (act == 'notify') {
+      await _notify(p);
     } else if (act == 'delete') {
       if (!mounted) return;
       final ok = await confirmDialog(
@@ -367,6 +456,12 @@ class _StudentFeesScreenState extends State<StudentFeesScreen> {
                       ),
                     ),
                   ]),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => _notify(null),
+                    icon: const Icon(Icons.notifications_active_outlined),
+                    label: const Text('تذكير بالمتبقي (واتساب / نصية)'),
+                  ),
                   const SectionTitle('الدفعات المستلمة'),
                   if (_payments.isEmpty)
                     const Padding(

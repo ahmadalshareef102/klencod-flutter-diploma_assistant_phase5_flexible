@@ -1,3 +1,4 @@
+import '../core/platform.dart';
 import 'package:flutter/material.dart';
 
 import '../core/app_state.dart';
@@ -85,6 +86,7 @@ class _ExamsScreenState extends State<ExamsScreen> {
       appBar: AppBar(
         title: const Text('الاختبارات'),
         actions: <Widget>[
+          if (!isDesktop)
           IconButton(
             tooltip: 'مسح وتصحيح',
             icon: const Icon(Icons.qr_code_scanner_rounded),

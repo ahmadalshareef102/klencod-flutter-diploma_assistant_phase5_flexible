@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
+import '../core/export_utils.dart';
 
 import '../core/app_state.dart';
 import '../core/attendance_utils.dart';
@@ -153,10 +153,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       final dir = await getTemporaryDirectory();
       final f = File(p.join(dir.path, 'attendance_${c.idx}_${fileStamp()}.csv'));
       await f.writeAsString(csv);
-      await Share.shareXFiles(
-        <XFile>[XFile(f.path)],
-        text: 'سجل حضور: ${c.name}',
-      );
+      await shareFilePath(f.path, text: 'سجل حضور: ${c.name}');
     } catch (e) {
       if (mounted) showSnack(context, 'تعذّر التصدير: $e');
     }

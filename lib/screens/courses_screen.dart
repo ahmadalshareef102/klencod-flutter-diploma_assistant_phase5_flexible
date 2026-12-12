@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/app_state.dart';
 import '../core/models.dart';
+import '../core/schedule.dart';
 import '../core/theme.dart';
 import '../core/utils.dart';
 import '../core/widgets.dart';
@@ -165,6 +166,8 @@ class _CourseSheetState extends State<_CourseSheet> {
   late final TextEditingController _hours;
   DateTime? _start;
   DateTime? _end;
+  bool _endManual = false;
+  bool _lecturesManual = false;
   String? _error;
   bool _saving = false;
 
@@ -177,6 +180,22 @@ class _CourseSheetState extends State<_CourseSheet> {
     _hours = TextEditingController(text: c.hours > 0 ? '${c.hours}' : '');
     _start = c.startDate == null ? null : DateTime.tryParse(c.startDate!);
     _end = c.endDate == null ? null : DateTime.tryParse(c.endDate!);
+    _endManual = !c.autoEnd && c.endDate != null;
+    _lecturesManual = !c.autoLectures && c.lectures > 0;
+  }
+
+  /// يعيد حساب المحاضرات والنهاية تلقائياً ما لم يُدخلها المستخدم يدوياً.
+  void _recompute() {
+    final hpd = AppScope.read(context).hoursPerDay;
+    if (!_lecturesManual) {
+      final h = int.tryParse(toWesternDigits(_hours.text.trim())) ?? 0;
+      final n = lecturesFor(h, hpd);
+      _lectures.text = n > 0 ? '$n' : '';
+    }
+    if (!_endManual) {
+      final n = int.tryParse(toWesternDigits(_lectures.text.trim())) ?? 0;
+      _end = (_start != null && n > 0) ? endForLectures(_start!, n) : null;
+    }
   }
 
   @override
@@ -199,8 +218,10 @@ class _CourseSheetState extends State<_CourseSheet> {
     setState(() {
       if (isStart) {
         _start = d;
+        _recompute();
       } else {
         _end = d;
+        _endManual = true;
       }
     });
   }
@@ -231,8 +252,8 @@ class _CourseSheetState extends State<_CourseSheet> {
         id: widget.course.id,
         name: name,
         startDate: _start == null ? null : isoDate(_start!),
-        endDate: _end == null ? null : isoDate(_end!),
-        lectures: lectures,
+        endDate: (_end == null || !_endManual) ? null : isoDate(_end!),
+        lectures: _lecturesManual ? lectures : 0,
         hours: int.tryParse(toWesternDigits(_hours.text.trim())) ?? 0,
       );
       if (mounted) Navigator.pop(context);
@@ -311,6 +332,7 @@ class _CourseSheetState extends State<_CourseSheet> {
                     onPressed: () => setState(() {
                       _start = null;
                       _end = null;
+                      _endManual = false;
                     }),
                     child: const Text('مسح التواريخ'),
                   ),
@@ -319,6 +341,10 @@ class _CourseSheetState extends State<_CourseSheet> {
               TextField(
                 controller: _lectures,
                 keyboardType: TextInputType.number,
+                onChanged: (_) => setState(() {
+                  _lecturesManual = _lectures.text.trim().isNotEmpty;
+                  _recompute();
+                }),
                 decoration: fieldDecoration('عدد المحاضرات',
                     icon: Icons.event_note_outlined),
               ),
@@ -326,8 +352,30 @@ class _CourseSheetState extends State<_CourseSheet> {
               TextField(
                 controller: _hours,
                 keyboardType: TextInputType.number,
+                onChanged: (_) => setState(_recompute),
                 decoration: fieldDecoration('عدد الساعات التدريبية',
                     icon: Icons.schedule_outlined),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      'الحساب التلقائي: ${fmtHpd(AppScope.read(context).hoursPerDay)} يومياً، والجمعة عطلة'
+                      '${(_endManual || _lecturesManual) ? ' (يوجد تعديل يدوي)' : ''}',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  ),
+                  if (_endManual || _lecturesManual)
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _endManual = false;
+                        _lecturesManual = false;
+                        _recompute();
+                      }),
+                      child: const Text('حساب تلقائي'),
+                    ),
+                ]),
               ),
               if (_error != null) ...<Widget>[
                 const SizedBox(height: 10),
@@ -352,4 +400,9 @@ class _CourseSheetState extends State<_CourseSheet> {
       ),
     );
   }
+}
+
+String fmtHpd(double v) {
+  final t = v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
+  return v == 2 ? 'ساعتان' : '$t ساعة';
 }

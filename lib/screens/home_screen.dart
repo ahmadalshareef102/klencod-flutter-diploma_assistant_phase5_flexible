@@ -1,3 +1,4 @@
+import '../core/platform.dart';
 import 'package:flutter/material.dart';
 
 import '../core/app_state.dart';
@@ -205,12 +206,14 @@ class HomeScreen extends StatelessWidget {
               Row(
                 children: <Widget>[
                   Expanded(
-                    child: _QuickAction(
-                      icon: Icons.qr_code_scanner_rounded,
-                      label: 'مسح وتصحيح',
-                      color: AppColors.green,
-                      onTap: () => _open(context, const ScanScreen()),
-                    ),
+                    child: isDesktop
+                        ? const SizedBox()
+                        : _QuickAction(
+                            icon: Icons.qr_code_scanner_rounded,
+                            label: 'مسح وتصحيح',
+                            color: AppColors.green,
+                            onTap: () => _open(context, const ScanScreen()),
+                          ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(

@@ -4,13 +4,15 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
+import '../core/export_utils.dart';
 
 import '../core/app_state.dart';
 import '../core/theme.dart';
 import '../core/utils.dart';
 import '../core/widgets.dart';
+import '../core/notify.dart' show defaultPayMessage;
 import 'cohort_sheet.dart';
+import 'courses_screen.dart' show fmtHpd;
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -69,10 +71,7 @@ class SettingsScreen extends StatelessWidget {
       final dir = await getTemporaryDirectory();
       final file = File(p.join(dir.path, 'diploma_backup_${fileStamp()}.json'));
       await file.writeAsString(json);
-      await Share.shareXFiles(
-        <XFile>[XFile(file.path)],
-        text: 'نسخة احتياطية - مساعد المدرب',
-      );
+      await shareFilePath(file.path, text: 'نسخة احتياطية - مساعد المدرب');
     } catch (e) {
       if (context.mounted) showSnack(context, 'تعذّر إنشاء النسخة: $e');
     }
@@ -170,6 +169,8 @@ class SettingsScreen extends StatelessWidget {
               ListTile(leading: const Icon(Icons.language), title: const Text('اسم المعهد بالإنجليزية'), subtitle: Text(app.settings['institute_en'] ?? 'Smart Skills Institute For Trining and Qualification'), onTap: () => _editDocumentSetting(context, 'institute_en', 'اسم المعهد بالإنجليزية', 'يظهر في ترويسة الشهادة', 'Smart Skills Institute For Trining and Qualification')),
               const Divider(height: 1),
               ListTile(leading: const Icon(Icons.verified_outlined), title: const Text('سطر الترخيص'), subtitle: Text(app.settings['license_text'] ?? 'مرخص من وزارة التربية والتعليم والبحث العلمي برقم ( غ غ .. 47 - 22 - 0 )'), onTap: () => _editDocumentSetting(context, 'license_text', 'سطر الترخيص', 'يظهر أسفل الشهادة', 'مرخص من وزارة التربية والتعليم والبحث العلمي برقم ( غ غ .. 47 - 22 - 0 )')),
+              ListTile(leading: const Icon(Icons.schedule_outlined), title: const Text('ساعات الدراسة اليومية'), subtitle: Text('${fmtHpd(app.hoursPerDay)} يومياً — الجمعة عطلة (يُحسب منها عدد المحاضرات وتاريخ النهاية)'), onTap: () async { final v = await askText(context, title: 'ساعات الدراسة اليومية', label: 'عدد الساعات في اليوم', initial: app.hoursPerDay.toString().replaceAll(RegExp(r'\.0$'), '')); if (v == null) return; final n = double.tryParse(toWesternDigits(v.trim())); if (n == null || n <= 0 || n > 12) { if (context.mounted) showSnack(context, 'أدخل رقماً صحيحاً (مثل 2 أو 1.5)'); return; } await app.setHoursPerDay(n); }),
+              ListTile(leading: const Icon(Icons.message_outlined), title: const Text('قالب رسالة الدفع للطالب'), subtitle: Text(app.settings['pay_message'] ?? defaultPayMessage, maxLines: 3, overflow: TextOverflow.ellipsis), onTap: () => _editDocumentSetting(context, 'pay_message', 'قالب رسالة الدفع', 'المتغيرات: {الاسم} {المبلغ} {العملة} {البيان} {السند} {التاريخ} {المدفوع} {المستحق} {المتبقي} {الحالة} {المعهد} — واكتب \\n لسطر جديد', defaultPayMessage)),
               ListTile(leading: const Icon(Icons.payments_outlined), title: const Text('عملة الرسوم'), subtitle: Text(app.settings['currency'] ?? 'ريال يمني'), onTap: () => _editDocumentSetting(context, 'currency', 'عملة الرسوم', 'مثال: ريال يمني', 'ريال يمني')),
               const Divider(height: 1),
               ListTile(leading: const Icon(Icons.badge_outlined), title: const Text('اسم المسجل'), subtitle: Text(app.settings['registrar_name'] ?? 'أ/ متعبة محمد فارع'), onTap: () => _editDocumentSetting(context, 'registrar_name', 'اسم المسجل', 'الاسم الذي يظهر في الشهادة والكشف', 'أ/ متعبة محمد فارع')),

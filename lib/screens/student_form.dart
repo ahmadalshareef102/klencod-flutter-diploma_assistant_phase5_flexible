@@ -1,3 +1,4 @@
+import '../core/platform.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -114,7 +115,7 @@ class _StudentFormSheetState extends State<StudentFormSheet> {
       showDragHandle: true,
       builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
         ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('اختيار من المعرض'), onTap: () => Navigator.pop(ctx, 'gallery')),
-        ListTile(leading: const Icon(Icons.camera_alt_outlined), title: const Text('التقاط صورة بالكاميرا'), onTap: () => Navigator.pop(ctx, 'camera')),
+        if (!isDesktop) ListTile(leading: const Icon(Icons.camera_alt_outlined), title: const Text('التقاط صورة بالكاميرا'), onTap: () => Navigator.pop(ctx, 'camera')),
         if (_photoPath != null) ListTile(leading: const Icon(Icons.delete_outline, color: Colors.red), title: const Text('حذف الصورة'), onTap: () => Navigator.pop(ctx, 'remove')),
       ])),
     );

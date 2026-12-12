@@ -1,3 +1,4 @@
+import '../core/platform.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -518,6 +519,7 @@ class _ExamDetailScreenState extends State<ExamDetailScreen> {
                                     color: qTypeColor(t)),
                           ],
                         ),
+                        if (!isDesktop)
                         FilledButton.icon(
                           onPressed: _scan,
                           icon: const Icon(Icons.qr_code_scanner_rounded),

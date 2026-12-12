@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'db.dart';
 import 'models.dart';
+import 'utils.dart';
 
 /// حالة التطبيق العامة (بدون حزم خارجية): ChangeNotifier + InheritedNotifier.
 class AppState extends ChangeNotifier {
@@ -54,7 +55,7 @@ class AppState extends ChangeNotifier {
       return;
     }
     students = await _db.students(id);
-    courses = await _db.courses(id);
+    courses = await _loadCourses(id);
   }
 
   // ---------------- الإعدادات ----------------
@@ -132,6 +133,22 @@ class AppState extends ChangeNotifier {
     await selectCohort(id);
   }
 
+  double get hoursPerDay {
+    final v = double.tryParse(
+        toWesternDigits((settings['hours_per_day'] ?? '').trim()));
+    return (v == null || v <= 0) ? 2 : v;
+  }
+
+  Future<List<Course>> _loadCourses(int cohortId) async =>
+      (await _db.courses(cohortId)).map((c) => c.withAuto(hoursPerDay)).toList();
+
+  Future<void> setHoursPerDay(double v) async {
+    settings['hours_per_day'] = v.toString();
+    await _db.setSetting('hours_per_day', v.toString());
+    if (cohortId != null) courses = await _loadCourses(cohortId!);
+    notifyListeners();
+  }
+
   List<ProgramTemplate> get templates {
     final out = List<ProgramTemplate>.of(ProgramTemplate.builtIn);
     try {
@@ -199,7 +216,7 @@ class AppState extends ChangeNotifier {
     final id = cohortId;
     if (id == null) return;
     await _db.addCourse(id, name, hours);
-    courses = await _db.courses(id);
+    courses = await _loadCourses(id);
     notifyListeners();
   }
 
@@ -311,7 +328,7 @@ class AppState extends ChangeNotifier {
       endDate: endDate,
       lectures: lectures,
     );
-    courses = await _db.courses(cohortId!);
+    courses = await _loadCourses(cohortId!);
     notifyListeners();
   }
 

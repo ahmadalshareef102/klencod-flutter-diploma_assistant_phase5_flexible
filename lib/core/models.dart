@@ -1,3 +1,4 @@
+import 'schedule.dart';
 import 'dart:convert';
 
 /// أسماء الدورات الست للدبلوم بالترتيب.
@@ -215,6 +216,10 @@ class Course {
   final int lectures;
   final int hours;
 
+  /// true عندما تكون النهاية/عدد المحاضرات محسوبة تلقائياً (غير مخزَّنة).
+  final bool autoEnd;
+  final bool autoLectures;
+
   const Course({
     required this.id,
     required this.cohortId,
@@ -224,7 +229,39 @@ class Course {
     this.endDate,
     this.lectures = 0,
     this.hours = 0,
+    this.autoEnd = false,
+    this.autoLectures = false,
   });
+
+  /// يكمل عدد المحاضرات وتاريخ النهاية تلقائياً من الساعات والساعات اليومية.
+  Course withAuto(double hoursPerDay) {
+    var lec = lectures;
+    var aLec = false;
+    if (lec <= 0 && hours > 0) {
+      lec = lecturesFor(hours, hoursPerDay);
+      aLec = lec > 0;
+    }
+    var end = endDate;
+    var aEnd = false;
+    final s = startDate == null ? null : DateTime.tryParse(startDate!);
+    if ((end == null || end.isEmpty) && s != null && lec > 0) {
+      final e = endForLectures(s, lec);
+      end = '${e.year.toString().padLeft(4, '0')}-${e.month.toString().padLeft(2, '0')}-${e.day.toString().padLeft(2, '0')}';
+      aEnd = true;
+    }
+    return Course(
+      id: id,
+      cohortId: cohortId,
+      idx: idx,
+      name: name,
+      startDate: startDate,
+      endDate: end,
+      lectures: lec,
+      hours: hours,
+      autoEnd: aEnd,
+      autoLectures: aLec,
+    );
+  }
 
   factory Course.fromMap(Map<String, Object?> m) => Course(
         id: m['id'] as int,

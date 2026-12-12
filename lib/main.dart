@@ -1,12 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'package:path_provider/path_provider.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
 import 'core/app_state.dart';
+import 'core/platform.dart';
 import 'core/theme.dart';
 import 'screens/shell.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (isDesktop) {
+    // على الحاسوب تعمل SQLite عبر FFI، وتُحفظ القاعدة في مجلد بيانات التطبيق.
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    final dir = await getApplicationSupportDirectory();
+    await databaseFactory.setDatabasesPath(dir.path);
+  }
   runApp(const DiplomaApp());
 }
 
@@ -49,6 +60,14 @@ class _DiplomaAppState extends State<DiplomaApp> {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
+            builder: (context, child) => isDesktop
+                ? Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 900),
+                      child: child,
+                    ),
+                  )
+                : child!,
             theme: buildTheme(Brightness.light),
             darkTheme: buildTheme(Brightness.dark),
             themeMode: _state.themeMode,
