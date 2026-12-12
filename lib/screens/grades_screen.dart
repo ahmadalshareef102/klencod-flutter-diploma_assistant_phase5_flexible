@@ -316,7 +316,7 @@ class _GradesScreenState extends State<GradesScreen> {
       birthDate: student.birthDate.isEmpty ? '—' : student.birthDate,
       nationality: student.nationality.isEmpty ? 'يمني' : student.nationality,
       diplomaNameAr: (co?.programAr.isNotEmpty ?? false) ? co!.programAr : (app.settings['diploma_name_ar'] ?? 'دبلوم حاسوب - برامج تطبيقية'),
-      instituteEn: app.settings['institute_en'] ?? 'Smart Skills Institute For Training and Qualification',
+      instituteEn: app.settings['institute_en'] ?? 'Smart Skills Institute For Trining and Qualification',
       licenseText: app.settings['license_text'] ?? 'مرخص من وزارة التربية والتعليم والبحث العلمي برقم ( غ غ .. 47 - 22 - 0 )',
     );
     await printPdfBytes(bytes, 'شهادة_${student.name}.pdf');

@@ -167,7 +167,7 @@ class SettingsScreen extends StatelessWidget {
               const Divider(height: 1),
               ListTile(leading: const Icon(Icons.translate), title: const Text('اسم الدبلوم بالعربية'), subtitle: Text(app.settings['diploma_name_ar'] ?? 'دبلوم حاسوب - برامج تطبيقية'), onTap: () => _editDocumentSetting(context, 'diploma_name_ar', 'اسم الدبلوم بالعربية', 'يظهر في سطر «قد أكمل بنجاح» بالشهادة', 'دبلوم حاسوب - برامج تطبيقية')),
               const Divider(height: 1),
-              ListTile(leading: const Icon(Icons.language), title: const Text('اسم المعهد بالإنجليزية'), subtitle: Text(app.settings['institute_en'] ?? 'Smart Skills Institute For Training and Qualification'), onTap: () => _editDocumentSetting(context, 'institute_en', 'اسم المعهد بالإنجليزية', 'يظهر في ترويسة الشهادة', 'Smart Skills Institute For Training and Qualification')),
+              ListTile(leading: const Icon(Icons.language), title: const Text('اسم المعهد بالإنجليزية'), subtitle: Text(app.settings['institute_en'] ?? 'Smart Skills Institute For Trining and Qualification'), onTap: () => _editDocumentSetting(context, 'institute_en', 'اسم المعهد بالإنجليزية', 'يظهر في ترويسة الشهادة', 'Smart Skills Institute For Trining and Qualification')),
               const Divider(height: 1),
               ListTile(leading: const Icon(Icons.verified_outlined), title: const Text('سطر الترخيص'), subtitle: Text(app.settings['license_text'] ?? 'مرخص من وزارة التربية والتعليم والبحث العلمي برقم ( غ غ .. 47 - 22 - 0 )'), onTap: () => _editDocumentSetting(context, 'license_text', 'سطر الترخيص', 'يظهر أسفل الشهادة', 'مرخص من وزارة التربية والتعليم والبحث العلمي برقم ( غ غ .. 47 - 22 - 0 )')),
               const Divider(height: 1),

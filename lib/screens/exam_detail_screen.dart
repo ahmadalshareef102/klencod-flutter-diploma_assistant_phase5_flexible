@@ -12,9 +12,12 @@ import '../core/exam_models.dart';
 import '../core/exam_pdf.dart';
 import '../core/export_utils.dart';
 import '../core/models.dart';
+import '../core/student_documents.dart'
+    show buildExamResultsSheet, ExamSheetRow;
 import '../core/theme.dart';
 import '../core/utils.dart';
 import '../core/widgets.dart';
+import 'grades_screen.dart' show GradeBand, defaultGradeBands;
 import 'questions_screen.dart' show qTypeColor;
 import 'result_page.dart';
 import 'scan_screen.dart';
@@ -135,6 +138,63 @@ class _ExamDetailScreenState extends State<ExamDetailScreen> {
     }
     if (mounted) setState(() => _busy = false);
     return ok;
+  }
+
+  List<GradeBand> _bandsFor(AppState app) {
+    try {
+      final raw = jsonDecode(app.settings['grade_scale'] ?? '');
+      if (raw is List) {
+        final list = raw
+            .whereType<Map>()
+            .map((e) => GradeBand('${e['label']}', (e['min'] as num).toDouble()))
+            .toList();
+        if (list.length == 5) return list;
+      }
+    } catch (_) {}
+    return defaultGradeBands;
+  }
+
+  Future<void> _resultsSheet() async {
+    final e = _exam;
+    if (e == null) return;
+    final app = AppScope.read(context);
+    final bands = _bandsFor(app);
+    Uint8List bytes = Uint8List(0);
+    final ok = await _guard(() async {
+      bytes = await buildExamResultsSheet(
+        institute: app.instituteName,
+        examTitle: e.title,
+        courseName: _courseName,
+        cohortName: app.currentCohort?.name ?? '',
+        date: e.date,
+        total: e.total,
+        showVariant: e.shuffleB,
+        rows: <ExamSheetRow>[
+          for (final s in _students)
+            ExamSheetRow(
+              number: s.number,
+              name: s.name,
+              variant: _results[s.id]?.variant ?? '',
+              score: _results[s.id]?.score,
+              essayPending: _results[s.id]?.essayPending ?? false,
+            ),
+        ],
+        rating: (p) {
+          for (final b in bands) {
+            if (p >= b.min) return b.label;
+          }
+          return bands.isEmpty ? '' : bands.last.label;
+        },
+      );
+    });
+    if (!ok || !mounted) return;
+    final name = 'results_${e.code}.pdf';
+    await _chooseOutput(
+      title: 'كشف نتائج ${e.title}',
+      onPrint: () => printPdfBytes(bytes, name),
+      onShare: () => shareBytes(bytes, name, 'application/pdf',
+          text: 'كشف نتائج ${e.title} — $_courseName'),
+    );
   }
 
   Future<void> _pdf(String variant, {required bool key}) async {
@@ -486,6 +546,14 @@ class _ExamDetailScreenState extends State<ExamDetailScreen> {
                         const SectionTitle('إحصائيات الاختبار'),
                         _stats(e),
                         const SectionTitle('نتائج الطلاب'),
+                        OutlinedButton.icon(
+                          onPressed: _results.isEmpty ? null : _resultsSheet,
+                          icon: const Icon(Icons.summarize_rounded),
+                          label: const Text('كشف نتائج الاختبار PDF (طباعة / مشاركة)'),
+                          style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48)),
+                        ),
+                        const SizedBox(height: 8),
                         if (_students.isEmpty)
                           const Padding(
                             padding: EdgeInsets.all(12),

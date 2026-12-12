@@ -349,6 +349,149 @@ Future<Uint8List> buildCohortTranscript({
   return doc.save();
 }
 
+
+// ═════════════════════════════ كشف نتائج اختبار واحد ═════════════════════════════
+
+class ExamSheetRow {
+  final int number;
+  final String name;
+  final String variant; // فارغ إن لم يُصحَّح
+  final double? score; // null = لم يُصحَّح
+  final bool essayPending;
+  const ExamSheetRow({
+    required this.number,
+    required this.name,
+    this.variant = '',
+    this.score,
+    this.essayPending = false,
+  });
+}
+
+String _fmt2(double v) =>
+    v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+
+Future<Uint8List> buildExamResultsSheet({
+  required String institute,
+  required String examTitle,
+  required String courseName,
+  required String cohortName,
+  required String date,
+  required double total,
+  required List<ExamSheetRow> rows,
+  required String Function(double percent) rating,
+  bool showVariant = false,
+}) async {
+  final theme = await _theme();
+  final doc = pw.Document();
+
+  pw.Widget c(String s, {bool head = false, double size = 10, pw.Alignment? al}) =>
+      pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+        child: pw.Align(
+          alignment: al ?? pw.Alignment.center,
+          child: _t(s, size: size, bold: head, color: head ? PdfColors.white : PdfColors.black),
+        ),
+      );
+
+  final graded = rows.where((r) => r.score != null).toList();
+  final scores = graded.map((r) => r.score!).toList();
+  final avg = scores.isEmpty ? null : scores.reduce((a, b) => a + b) / scores.length;
+  final hi = scores.isEmpty ? null : scores.reduce((a, b) => a > b ? a : b);
+  final lo = scores.isEmpty ? null : scores.reduce((a, b) => a < b ? a : b);
+
+  // الترتيب بحسب الدرجة (المتساوون بنفس الترتيب)
+  final sorted = List<double>.of(scores)..sort((a, b) => b.compareTo(a));
+  String rank(double v) => '${sorted.indexOf(v) + 1}';
+
+  final headers = <String>[
+    'م',
+    'اسم الطالب',
+    if (showVariant) 'النموذج',
+    'الدرجة',
+    'من',
+    'النسبة',
+    'التقدير',
+    'الترتيب',
+  ];
+
+  final body = <pw.TableRow>[
+    pw.TableRow(
+      repeat: true,
+      decoration: const pw.BoxDecoration(color: _navy),
+      children: <pw.Widget>[for (final h in headers) c(h, head: true)],
+    ),
+    for (final r in rows)
+      pw.TableRow(children: <pw.Widget>[
+        c('${r.number}'),
+        c(r.name, al: pw.Alignment.centerRight),
+        if (showVariant) c(r.variant.isEmpty ? '—' : r.variant),
+        c(r.score == null ? '—' : _fmt2(r.score!) + (r.essayPending ? '*' : '')),
+        c(_fmt2(total)),
+        c(r.score == null || total <= 0 ? '—' : '${(r.score! / total * 100).toStringAsFixed(1)}%'),
+        c(r.score == null || total <= 0 ? 'لم يُصحَّح' : rating(r.score! / total * 100)),
+        c(r.score == null ? '—' : rank(r.score!)),
+      ]),
+  ];
+
+  final widths = <int, pw.TableColumnWidth>{
+    0: const pw.FlexColumnWidth(0.8),
+    1: const pw.FlexColumnWidth(4.2),
+  };
+  var k = 2;
+  if (showVariant) widths[k++] = const pw.FlexColumnWidth(1.1);
+  widths[k++] = const pw.FlexColumnWidth(1.2);
+  widths[k++] = const pw.FlexColumnWidth(1.0);
+  widths[k++] = const pw.FlexColumnWidth(1.4);
+  widths[k++] = const pw.FlexColumnWidth(1.6);
+  widths[k++] = const pw.FlexColumnWidth(1.1);
+
+  doc.addPage(pw.MultiPage(
+    pageTheme: pw.PageTheme(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.fromLTRB(36, 32, 36, 32),
+      theme: theme.data,
+      textDirection: pw.TextDirection.rtl,
+    ),
+    crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+    build: (ctx) => <pw.Widget>[
+      pw.Center(child: _t(institute, size: 12, color: _navy)),
+      pw.SizedBox(height: 4),
+      pw.Center(child: _t('كشف نتائج $examTitle', size: 18, color: _titleBlue)),
+      pw.SizedBox(height: 4),
+      pw.Center(
+        child: _t(
+          [
+            if (courseName.isNotEmpty) 'المادة: $courseName',
+            if (cohortName.isNotEmpty) 'الدفعة: $cohortName',
+            if (date.isNotEmpty) 'التاريخ: $date',
+            'الدرجة الكلية: ${_fmt2(total)}',
+          ].join('   |   '),
+          size: 9.5,
+          bold: false,
+        ),
+      ),
+      pw.SizedBox(height: 10),
+      pw.Table(
+        border: pw.TableBorder.all(color: PdfColors.black, width: 1.0),
+        defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
+        columnWidths: widths,
+        children: body,
+      ),
+      pw.SizedBox(height: 10),
+      _t(
+        'عدد الطلاب: ${rows.length}   |   المصحَّح: ${graded.length}'
+        '   |   المتوسط: ${avg == null ? '—' : _fmt2(double.parse(avg.toStringAsFixed(1)))}'
+        '   |   الأعلى: ${hi == null ? '—' : _fmt2(hi)}'
+        '   |   الأدنى: ${lo == null ? '—' : _fmt2(lo)}',
+        size: 10,
+      ),
+      if (rows.any((r) => r.essayPending))
+        _t('* الدرجة مبدئية: توجد أسئلة مقالية لم تُصحَّح بعد.', size: 9, bold: false),
+    ],
+  ));
+  return doc.save();
+}
+
 // ═════════════════════════════ شهادة الدبلوم ═════════════════════════════
 // المرجع: صورة الشهادة المرفقة (11.25 × 8.75 بوصة). الخلفية الزخرفية (المثلثات والخريطة
 // والبسملة والعناوين الثابتة والختم وعناوين التواقيع) مستخرجة من الصورة نفسها، وكل ما
@@ -473,7 +616,7 @@ Future<Uint8List> buildDiplomaCertificate({
   String director = 'أ/ نبيل عبدالرزاق القنبولي',
   String? logoPath,
   String diplomaNameAr = 'دبلوم حاسوب - برامج تطبيقية',
-  String instituteEn = 'Smart Skills Institute For Training and Qualification',
+  String instituteEn = 'Smart Skills Institute For Trining and Qualification',
   String licenseText = 'مرخص من وزارة التربية والتعليم والبحث العلمي برقم ( غ غ .. 47 - 22 - 0 )',
   bool isCourse = false,
   String courseNameAr = '',
@@ -641,19 +784,19 @@ Future<Uint8List> buildDiplomaCertificate({
       ),
     ),
 
-    // سطرا العنوان الحيّان (اسم المعهد بالعربية والإنجليزية)
-    _at(1900, isCourse ? 502 : 425, 1357,
+    // السطر الثالث من الإكليشة (عربي يمين / إنجليزي يسار) — كل كتلة متوسّطة الأسطر كما في الأصل
+    _at(2398, isCourse ? 502 : 425, 900,
         pw.FittedBox(
           fit: pw.BoxFit.scaleDown,
-          alignment: pw.Alignment.centerRight,
-          child: _t(instituteLine, size: 9.3, color: _ink),
+          alignment: pw.Alignment.center,
+          child: _t(instituteLine, size: 9.3, bold: false, color: _ink),
         ),
         h: 70),
-    _at(275, isCourse ? 386 : 392, 1050,
+    _at(243, isCourse ? 386 : 388, 1050,
         pw.FittedBox(
           fit: pw.BoxFit.scaleDown,
-          alignment: pw.Alignment.centerLeft,
-          child: _t('$instituteEn - Zabid', size: 7.4, bold: false, color: _ink, rtl: false),
+          alignment: pw.Alignment.center,
+          child: _t('$instituteEn - Zabid', size: 8.4, bold: false, color: _ink, rtl: false),
         ),
         h: 70),
 
