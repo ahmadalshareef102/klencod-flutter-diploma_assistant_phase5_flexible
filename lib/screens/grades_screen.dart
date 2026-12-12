@@ -263,7 +263,7 @@ class _GradesScreenState extends State<GradesScreen> {
       rating: (v) => _rating(v, _bands(app)),
       cohort: app.currentCohort?.name ?? '',
       registrar: app.settings['registrar_name'] ?? 'أ/ متعبة محمد فارع',
-      trainer: trainerName,
+      trainer: app.settings['trainer_name'] ?? 'م/ أسامة محمد رامي',
       director: app.settings['director_name'] ?? 'أ/ نبيل عبدالرزاق القنبولي',
     );
     await printPdfBytes(bytes, 'كشف_درجات_${student.name}.pdf');
@@ -309,7 +309,7 @@ class _GradesScreenState extends State<GradesScreen> {
       issueDate: issue,
       trainingHours: app.courses.fold<int>(0, (a,c) => a + c.hours),
       registrar: app.settings['registrar_name'] ?? 'أ/ متعبة محمد فارع',
-      trainer: app.settings['trainer_name'] ?? 'م/ أسامة محمد رامي',
+      trainer: trainerName,
       director: app.settings['director_name'] ?? 'أ/ نبيل عبدالرزاق القنبولي',
       logoPath: app.instituteLogoPath,
       birthplace: student.birthPlace.isEmpty ? '—' : student.birthPlace,
