@@ -170,6 +170,7 @@ class SettingsScreen extends StatelessWidget {
               ListTile(leading: const Icon(Icons.language), title: const Text('اسم المعهد بالإنجليزية'), subtitle: Text(app.settings['institute_en'] ?? 'Smart Skills Institute For Trining and Qualification'), onTap: () => _editDocumentSetting(context, 'institute_en', 'اسم المعهد بالإنجليزية', 'يظهر في ترويسة الشهادة', 'Smart Skills Institute For Trining and Qualification')),
               const Divider(height: 1),
               ListTile(leading: const Icon(Icons.verified_outlined), title: const Text('سطر الترخيص'), subtitle: Text(app.settings['license_text'] ?? 'مرخص من وزارة التربية والتعليم والبحث العلمي برقم ( غ غ .. 47 - 22 - 0 )'), onTap: () => _editDocumentSetting(context, 'license_text', 'سطر الترخيص', 'يظهر أسفل الشهادة', 'مرخص من وزارة التربية والتعليم والبحث العلمي برقم ( غ غ .. 47 - 22 - 0 )')),
+              ListTile(leading: const Icon(Icons.payments_outlined), title: const Text('عملة الرسوم'), subtitle: Text(app.settings['currency'] ?? 'ريال يمني'), onTap: () => _editDocumentSetting(context, 'currency', 'عملة الرسوم', 'مثال: ريال يمني', 'ريال يمني')),
               const Divider(height: 1),
               ListTile(leading: const Icon(Icons.badge_outlined), title: const Text('اسم المسجل'), subtitle: Text(app.settings['registrar_name'] ?? 'أ/ متعبة محمد فارع'), onTap: () => _editDocumentSetting(context, 'registrar_name', 'اسم المسجل', 'الاسم الذي يظهر في الشهادة والكشف', 'أ/ متعبة محمد فارع')),
               const Divider(height: 1),

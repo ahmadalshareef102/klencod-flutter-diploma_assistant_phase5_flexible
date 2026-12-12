@@ -8,6 +8,7 @@ import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'cohort_sheet.dart';
 import 'courses_screen.dart';
+import 'fees_screen.dart';
 import 'scan_screen.dart';
 import 'settings_screen.dart';
 import 'student_form.dart';
@@ -212,7 +213,14 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(child: SizedBox()),
+                  Expanded(
+                    child: _QuickAction(
+                      icon: Icons.account_balance_wallet_rounded,
+                      label: 'الرسوم والمحاسبة',
+                      color: AppColors.amber,
+                      onTap: () => _open(context, const FeesScreen()),
+                    ),
+                  ),
                   const SizedBox(width: 10),
                   const Expanded(child: SizedBox()),
                 ],

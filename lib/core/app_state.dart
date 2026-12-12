@@ -90,6 +90,19 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  String get currency => (settings['currency'] ?? '').trim().isEmpty
+      ? 'ريال يمني'
+      : settings['currency']!.trim();
+
+  double get cohortFee =>
+      double.tryParse(settings['cohort_fee_${cohortId ?? 0}'] ?? '') ?? 0;
+
+  Future<void> setCohortFee(double v) async {
+    final id = cohortId;
+    if (id == null) return;
+    await setSettingValue('cohort_fee_$id', v.toString());
+  }
+
   Future<void> setInstituteName(String name) async {
     settings['institute'] = name;
     await _db.setSetting('institute', name);

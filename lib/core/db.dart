@@ -15,6 +15,8 @@ class AppDb {
   static const List<String> tables = <String>[
     'cohorts',
     'students',
+    'student_fees',
+    'payments',
     'courses',
     'attendance',
     'questions',
@@ -30,7 +32,7 @@ class AppDb {
     final dir = await getDatabasesPath();
     return openDatabase(
       p.join(dir, 'diploma_assistant.db'),
-      version: 7,
+      version: 8,
       onConfigure: (d) async {
         await d.execute('PRAGMA foreign_keys = ON');
       },
@@ -86,6 +88,7 @@ class AppDb {
         await _createPhase2(d);
         await _createPhase3(d);
         await _createPhase4(d);
+        await _createFees(d);
       },
       onUpgrade: (d, oldV, newV) async {
         if (oldV < 2) {
@@ -121,6 +124,9 @@ class AppDb {
               "ALTER TABLE students ADD COLUMN birth_date TEXT NOT NULL DEFAULT ''");
           await d.execute(
               "ALTER TABLE students ADD COLUMN nationality TEXT NOT NULL DEFAULT 'يمني'");
+        }
+        if (oldV < 8) {
+          await _createFees(d);
         }
         if (oldV < 7) {
           for (final c in <String>[
@@ -203,6 +209,116 @@ class AppDb {
       )''');
     await d.execute(
         'CREATE INDEX idx_results_exam ON exam_results(exam_id)');
+  }
+
+  static Future<void> _createFees(Database d) async {
+    await d.execute('''
+      CREATE TABLE student_fees(
+        student_id INTEGER PRIMARY KEY REFERENCES students(id) ON DELETE CASCADE,
+        fee REAL,
+        discount REAL NOT NULL DEFAULT 0,
+        note TEXT NOT NULL DEFAULT ''
+      )''');
+    await d.execute('''
+      CREATE TABLE payments(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+        receipt_no INTEGER NOT NULL,
+        amount REAL NOT NULL,
+        currency TEXT NOT NULL DEFAULT '',
+        date TEXT NOT NULL,
+        method TEXT NOT NULL DEFAULT 'نقداً',
+        received_from TEXT NOT NULL DEFAULT '',
+        purpose TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+      )''');
+    await d.execute('CREATE INDEX idx_payments_student ON payments(student_id)');
+  }
+
+  // ---------------- الرسوم والمدفوعات ----------------
+
+  Future<List<Map<String, Object?>>> feeRows(int cohortId) async {
+    final d = await db;
+    return d.rawQuery(
+      'SELECT s.id AS student_id, f.fee AS fee, COALESCE(f.discount,0) AS discount, '
+      'COALESCE(f.note,\'\') AS note, '
+      '(SELECT COALESCE(SUM(p.amount),0) FROM payments p WHERE p.student_id = s.id) AS paid '
+      'FROM students s LEFT JOIN student_fees f ON f.student_id = s.id '
+      'WHERE s.cohort_id = ?',
+      <Object?>[cohortId],
+    );
+  }
+
+  Future<void> saveStudentFee(int studentId, double? fee, double discount,
+      String note) async {
+    final d = await db;
+    await d.insert(
+      'student_fees',
+      <String, Object?>{
+        'student_id': studentId,
+        'fee': fee,
+        'discount': discount,
+        'note': note,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<List<Map<String, Object?>>> paymentsOf(int studentId) async {
+    final d = await db;
+    return d.query('payments',
+        where: 'student_id = ?',
+        whereArgs: <Object?>[studentId],
+        orderBy: 'date DESC, id DESC');
+  }
+
+  Future<List<Map<String, Object?>>> paymentsOfCohort(int cohortId) async {
+    final d = await db;
+    return d.rawQuery(
+      'SELECT p.* FROM payments p JOIN students s ON s.id = p.student_id '
+      'WHERE s.cohort_id = ? ORDER BY p.date DESC, p.id DESC',
+      <Object?>[cohortId],
+    );
+  }
+
+  Future<int> nextReceiptNo() async {
+    final d = await db;
+    final r = await d.rawQuery('SELECT COALESCE(MAX(receipt_no),0) AS m FROM payments');
+    return ((r.first['m'] as int?) ?? 0) + 1;
+  }
+
+  Future<int> addPayment({
+    required int studentId,
+    required double amount,
+    required String currency,
+    required String date,
+    required String method,
+    required String receivedFrom,
+    required String purpose,
+  }) async {
+    final d = await db;
+    return d.transaction<int>((txn) async {
+      final r = await txn
+          .rawQuery('SELECT COALESCE(MAX(receipt_no),0) AS m FROM payments');
+      final no = ((r.first['m'] as int?) ?? 0) + 1;
+      await txn.insert('payments', <String, Object?>{
+        'student_id': studentId,
+        'receipt_no': no,
+        'amount': amount,
+        'currency': currency,
+        'date': date,
+        'method': method,
+        'received_from': receivedFrom,
+        'purpose': purpose,
+        'created_at': DateTime.now().toIso8601String(),
+      });
+      return no;
+    });
+  }
+
+  Future<void> deletePayment(int id) async {
+    final d = await db;
+    await d.delete('payments', where: 'id = ?', whereArgs: <Object?>[id]);
   }
 
   static Future<void> _createPhase4(Database d) async {

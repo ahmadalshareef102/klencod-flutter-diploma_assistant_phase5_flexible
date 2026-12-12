@@ -34,6 +34,7 @@ flutter:
     - assets/cert/cert_bg.jpg
     - assets/cert/cert_logo.png
     - assets/cert/course_bg.jpg
+    - assets/receipt/receipt_bg.jpg
     - assets/fonts/Cairo-Regular.ttf
     - assets/fonts/Cairo-Bold.ttf
 
