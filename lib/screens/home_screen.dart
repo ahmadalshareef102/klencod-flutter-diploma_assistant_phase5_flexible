@@ -1,3 +1,4 @@
+import '../core/adaptive.dart';
 import '../core/platform.dart';
 import 'package:flutter/material.dart';
 
@@ -101,7 +102,104 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              // ---------- الإحصائيات ----------
+              // ---------- عرض الحاسوب (شبكة عريضة) ----------
+              LayoutBuilder(builder: (context, box) {
+                final wide = box.maxWidth >= 640;
+                if (!wide) return const SizedBox.shrink();
+                final cols = box.maxWidth >= 900 ? 4 : 3;
+                final w = (box.maxWidth - 12 * (cols - 1)) / cols;
+                Widget cell(Widget c) => SizedBox(width: w, child: c);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Wrap(spacing: 12, runSpacing: 12, children: <Widget>[
+                      cell(StatCard(
+                        icon: Icons.groups_rounded,
+                        label: 'طلاب الدفعة',
+                        value: '${app.students.length}',
+                        color: AppColors.primary,
+                      )),
+                      cell(StatCard(
+                        icon: Icons.layers_rounded,
+                        label: 'عدد الدفعات',
+                        value: '${app.cohorts.length}',
+                        color: AppColors.violet,
+                      )),
+                      cell(StatCard(
+                        icon: Icons.menu_book_rounded,
+                        label: 'الدورة الحالية',
+                        value: course?.name ?? 'لا توجد دورة محددة',
+                        valueSize: 15,
+                        color: AppColors.cyan,
+                      )),
+                      cell(_AttendanceStat(
+                        key: ValueKey<String>(
+                            'w${app.cohortId}|${course?.id}|${app.dataVersion}|${app.students.length}'),
+                        courseId: course?.id,
+                        students: app.students,
+                      )),
+                    ]),
+                    const SectionTitle('اختصارات سريعة'),
+                    Wrap(spacing: 12, runSpacing: 12, children: <Widget>[
+                      cell(_QuickAction(
+                        icon: Icons.person_add_alt_1,
+                        label: 'إضافة طالب',
+                        color: AppColors.primary,
+                        onTap: () => showStudentForm(context),
+                      )),
+                      cell(_QuickAction(
+                        icon: Icons.event_note_rounded,
+                        label: 'المواد / الدورات',
+                        color: AppColors.cyan,
+                        onTap: () => _open(context, const CoursesScreen()),
+                      )),
+                      cell(_QuickAction(
+                        icon: Icons.fact_check_rounded,
+                        label: 'تحضير اليوم',
+                        color: AppColors.amber,
+                        onTap: () => onNavigate(2),
+                      )),
+                      cell(_QuickAction(
+                        icon: Icons.quiz_rounded,
+                        label: 'بنك الأسئلة',
+                        color: AppColors.pink,
+                        onTap: () => onNavigate(3),
+                      )),
+                      cell(_QuickAction(
+                        icon: Icons.description_rounded,
+                        label: 'الاختبارات',
+                        color: AppColors.violet,
+                        onTap: () => onNavigate(4),
+                      )),
+                      cell(_QuickAction(
+                        icon: Icons.account_balance_wallet_rounded,
+                        label: 'الرسوم والمحاسبة',
+                        color: AppColors.amber,
+                        onTap: () => _open(context, const FeesScreen()),
+                      )),
+                      if (!isDesktop)
+                        cell(_QuickAction(
+                          icon: Icons.qr_code_scanner_rounded,
+                          label: 'مسح وتصحيح',
+                          color: AppColors.green,
+                          onTap: () => _open(context, const ScanScreen()),
+                        )),
+                      cell(_QuickAction(
+                        icon: Icons.backup_rounded,
+                        label: 'نسخة احتياطية',
+                        color: AppColors.green,
+                        onTap: () => _open(context, const SettingsScreen()),
+                      )),
+                    ]),
+                  ],
+                );
+              }),
+              // ---------- عرض الجوال ----------
+              LayoutBuilder(builder: (context, box) {
+                if (box.maxWidth >= 640) return const SizedBox.shrink();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
               Row(
                 children: <Widget>[
                   Expanded(
@@ -229,6 +327,10 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
 
+                  ],
+                );
+              }),
+
               // ---------- الوحدات القادمة ----------
               const SectionTitle('التقييم وكشوف الدرجات'),
               _ComingSoonGrid(onNavigate: onNavigate),
@@ -243,7 +345,7 @@ class HomeScreen extends StatelessWidget {
 void _open(BuildContext context, Widget page) {
   Navigator.push<void>(
     context,
-    MaterialPageRoute<void>(builder: (_) => page),
+    AppRoute<void>(builder: (_) => page),
   );
 }
 

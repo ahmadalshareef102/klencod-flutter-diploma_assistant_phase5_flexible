@@ -41,6 +41,9 @@ ThemeData buildTheme(Brightness brightness) {
         color: scheme.onSurface,
       ),
     ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      constraints: BoxConstraints(maxWidth: 680),
+    ),
     navigationBarTheme: NavigationBarThemeData(
       height: 68,
       backgroundColor: dark ? const Color(0xFF171830) : Colors.white,

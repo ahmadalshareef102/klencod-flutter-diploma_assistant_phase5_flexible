@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+
+import '../core/adaptive.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../core/app_state.dart';
@@ -293,7 +295,7 @@ class _ExamDetailScreenState extends State<ExamDetailScreen> {
     }
     await Navigator.push<bool>(
       context,
-      MaterialPageRoute<bool>(
+      AppRoute<bool>(
         builder: (_) => ExamResultPage(exam: e, student: s),
       ),
     );
@@ -303,7 +305,7 @@ class _ExamDetailScreenState extends State<ExamDetailScreen> {
   Future<void> _scan() async {
     await Navigator.push<void>(
       context,
-      MaterialPageRoute<void>(builder: (_) => const ScanScreen()),
+      AppRoute<void>(builder: (_) => const ScanScreen()),
     );
     await _load();
   }

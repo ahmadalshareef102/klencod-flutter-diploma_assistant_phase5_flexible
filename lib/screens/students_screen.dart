@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../core/adaptive.dart';
+
 import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
@@ -93,10 +95,10 @@ class _StudentsScreenState extends State<StudentsScreen> {
                 Expanded(
                   child: list.isEmpty
                       ? const Center(child: Text('لا توجد نتائج مطابقة'))
-                      : ListView.separated(
+                      : AdaptiveListView(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                           itemCount: list.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 10),
+                          spacing: 10,
                           itemBuilder: (_, i) => _StudentTile(
                             student: list[i],
                             onEdit: () =>

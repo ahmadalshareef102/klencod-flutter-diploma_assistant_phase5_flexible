@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../core/adaptive.dart';
+
 import '../core/app_state.dart';
 import '../core/db.dart';
 import '../core/exam_logic.dart';
@@ -168,7 +170,7 @@ class _ExamBuilderScreenState extends State<ExamBuilderScreen> {
       if (!mounted) return;
       await Navigator.pushReplacement<void, void>(
         context,
-        MaterialPageRoute<void>(builder: (_) => ExamDetailScreen(examId: id)),
+        AppRoute<void>(builder: (_) => ExamDetailScreen(examId: id)),
       );
     } catch (e) {
       if (mounted) {

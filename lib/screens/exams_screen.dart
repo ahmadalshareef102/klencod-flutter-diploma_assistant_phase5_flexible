@@ -1,6 +1,8 @@
 import '../core/platform.dart';
 import 'package:flutter/material.dart';
 
+import '../core/adaptive.dart';
+
 import '../core/app_state.dart';
 import '../core/db.dart';
 import '../core/exam_models.dart';
@@ -52,7 +54,7 @@ class _ExamsScreenState extends State<ExamsScreen> {
   Future<void> _push(Widget page) async {
     await Navigator.push<void>(
       context,
-      MaterialPageRoute<void>(builder: (_) => page),
+      AppRoute<void>(builder: (_) => page),
     );
     if (mounted) await _reload();
   }
@@ -112,7 +114,8 @@ class _ExamsScreenState extends State<ExamsScreen> {
                   actionLabel: 'اختبار جديد',
                   onAction: () => _push(const ExamBuilderScreen()),
                 )
-              : ListView.builder(
+              : AdaptiveListView(
+                  spacing: 0,
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
                   itemCount: _exams.length,
                   itemBuilder: (_, i) {

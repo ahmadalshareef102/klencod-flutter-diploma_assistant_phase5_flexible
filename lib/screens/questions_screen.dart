@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/adaptive.dart';
 import '../core/app_state.dart';
 import '../core/db.dart';
 import '../core/models.dart';
@@ -61,7 +62,7 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
   Future<void> _edit(Course c, {Question? q}) async {
     final saved = await Navigator.push<bool>(
       context,
-      MaterialPageRoute<bool>(
+      AppRoute<bool>(
         builder: (_) => QuestionFormPage(courseId: c.id, question: q),
       ),
     );
@@ -205,12 +206,11 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
                         )
                       : list.isEmpty
                           ? const Center(child: Text('لا توجد نتائج مطابقة'))
-                          : ListView.separated(
+                          : AdaptiveListView(
                               padding:
                                   const EdgeInsets.fromLTRB(16, 4, 16, 96),
                               itemCount: list.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(height: 8),
+                              spacing: 8,
                               itemBuilder: (_, i) => _QuestionTile(
                                 q: list[i],
                                 onEdit: () => _edit(course, q: list[i]),

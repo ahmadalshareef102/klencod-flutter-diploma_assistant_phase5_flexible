@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/adaptive.dart';
+
 import '../core/app_state.dart';
 import '../core/db.dart';
 import '../core/export_utils.dart';
@@ -251,7 +253,7 @@ class _FeesScreenState extends State<FeesScreen> {
         onTap: () async {
           await Navigator.push<void>(
             context,
-            MaterialPageRoute<void>(
+            AppRoute<void>(
                 builder: (_) => StudentFeesScreen(student: s)),
           );
           await _load();

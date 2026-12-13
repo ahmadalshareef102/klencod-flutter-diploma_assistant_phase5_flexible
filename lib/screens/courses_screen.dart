@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/adaptive.dart';
 import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/schedule.dart';
@@ -31,10 +32,10 @@ class CoursesScreen extends StatelessWidget {
               title: 'لا توجد دورات',
               message: 'اختر دفعة لعرض دوراتها.',
             )
-          : ListView.separated(
+          : AdaptiveListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               itemCount: app.courses.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              spacing: 10,
               itemBuilder: (_, i) {
                 final c = app.courses[i];
                 return _CourseTile(

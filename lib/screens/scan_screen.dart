@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../core/adaptive.dart';
 import '../core/app_state.dart';
 import '../core/db.dart';
 import '../core/exam_logic.dart';
@@ -335,7 +336,7 @@ class _ScanScreenState extends State<ScanScreen> {
     if (open == true && mounted) {
       await Navigator.push<bool>(
         context,
-        MaterialPageRoute<bool>(
+        AppRoute<bool>(
           builder: (_) => ExamResultPage(exam: exam, student: st),
         ),
       );
